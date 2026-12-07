@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<title>Expense Splitter</title>
+<style>
+:root{--bg:#eef4fb;--card:#ffffff;--text:#1b2a3a;--muted:#5b6b7d;--accent:#1d4ed8;--border:#d6e2f0;--green:#059669;--red:#dc2626}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0b1220;--card:#121c2e;--text:#e7eefa;--muted:#93a4bb;--accent:#60a5fa;--border:#22324a;--green:#34d399;--red:#f87171}}
+:root[data-theme="dark"]{--bg:#0b1220;--card:#121c2e;--text:#e7eefa;--muted:#93a4bb;--accent:#60a5fa;--border:#22324a;--green:#34d399;--red:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px)}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+.wrap{max-width:720px;margin:0 auto;padding:8px 0 32px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 16px}
+.top h1{font-size:1.5rem;margin:0}
+.langbox{display:flex;align-items:center;gap:6px}
+.langbox label{font-size:13px;color:var(--muted)}
+select#lang{flex:0 0 auto;min-width:0;width:auto;padding:6px 8px}
+h2{font-size:1.05rem;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(29,78,216,.08)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input,select{flex:1;min-width:120px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:16px;-webkit-appearance:none;appearance:none}
+button{padding:12px 18px;min-height:44px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{opacity:.85}
+button.ghost{background:transparent;color:var(--red);border:1px solid var(--border);padding:4px 10px;font-size:13px}
+button.reset{background:transparent;color:var(--red);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--border)}
+.num{text-align:right;white-space:nowrap}
+.pos{color:var(--green);font-weight:600}
+.neg{color:var(--red);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:4px 6px 4px 12px;font-size:14px;display:flex;gap:6px;align-items:center}
+.chip button{padding:0 6px;background:transparent;color:var(--red);font-size:16px;border:0}
+.wrapx{overflow-x:auto}
+.muted{color:var(--muted);font-size:13px;margin:8px 0 0}
+.settle{padding:10px 0;border-bottom:1px solid var(--border);font-size:15px}
+.settle:last-child{border-bottom:0}
+.footer{display:flex;justify-content:flex-end;margin-top:8px}
+@media (max-width:520px){
+.row input,.row select,.row button{flex:1 1 100%}
+.card{padding:16px;border-radius:14px;margin-bottom:12px}
+body{padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);margin:0 -12px 10px;padding:12px 12px 10px;border-bottom:1px solid var(--border)}
+.top h1{font-size:1.2rem}
+h2{color:var(--accent)}
+select#lang{font-size:15px;padding:8px 10px;border-radius:10px}
+table{font-size:13px}
+th,td{padding:8px 4px}
+.chip{font-size:14px}
+.chip button{min-width:32px;min-height:32px}
+button.ghost{min-height:36px}
+}
+.fld{flex:1 1 45%;display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld label{font-size:13px;color:var(--muted)}
+.fld input,.fld select{width:100%;min-width:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+<h1 data-k="title">💸 Expense Splitter</h1>
+<div class="langbox">
+<label for="lang" data-k="lang_label">Language</label>
+<select id="lang">
+<option value="en">English</option>
+<option value="ur">اردو</option>
+<option value="hi">हिन्दी</option>
+<option value="bn">বাংলা</option>
+<option value="ar">العربية</option>
+<option value="es">Español</option>
+<option value="fr">Français</option>
+<option value="zh">中文</option>
+</select>
+</div>
+</div>
+
+<div class="card">
+<h2 data-k="m_head">1. Friends Name (Members)</h2>
+<div class="row">
+<input id="mName" data-kph="m_ph" placeholder="Friends Name" maxlength="40">
+<button id="addMember" data-k="add">Add</button>
+</div>
+<div class="chips" id="members" style="margin-top:12px"></div>
+<p class="muted" id="memberMsg"></p>
+</div>
+
+<div class="card">
+<h2 data-k="e_head">2. Expense</h2>
+<div class="row">
+<input id="desc" data-kph="e_desc_ph" placeholder="What was it for? (Hotel, Petrol...)" maxlength="80">
+<input id="amount" type="number" min="0" step="0.01" data-kph="e_amt_ph" placeholder="Amount">
+</div>
+<div class="row" style="margin-top:8px">
+<div class="fld"><label data-k="l_date">Date</label><input id="edate" type="text" data-kph="l_date" placeholder="Date" onfocus="this.type='date'" onblur="if(!this.value)this.type='text'" title="Expense date"></div>
+<div class="fld"><label data-k="l_payer">Paid by</label><select id="payer"></select></div>
+</div>
+<div class="row" style="margin-top:8px">
+<button id="addExpense" data-k="add_exp">Add Expense</button>
+</div>
+<p class="muted" data-k="e_split">This expense will be split equally among all friends.</p>
+<p class="muted" id="expMsg"></p>
+</div>
+
+<div class="card">
+<h2 data-k="list_head">Expense list</h2>
+<div class="wrapx">
+<table>
+<thead><tr><th data-k="c_exp">Expense</th><th data-k="c_date">Date</th><th data-k="c_payer">Paid by</th><th class="num" data-k="c_amt">Amount</th><th></th></tr></thead>
+<tbody id="expenses"></tbody>
+</table>
+</div>
+<p class="muted" id="emptyExp"></p>
+</div>
+
+<div class="card">
+<h2 data-k="sum_head">Summary</h2>
+<p class="muted" id="summaryInfo"></p>
+<div class="wrapx" style="margin-top:8px">
+<table>
+<thead><tr><th data-k="c_friend">Friend</th><th class="num" data-k="c_paid">Paid</th><th class="num" data-k="c_share">Share</th><th class="num" data-k="c_bal">Balance</th></tr></thead>
+<tbody id="balances"></tbody>
+</table>
+</div>
+<p class="muted" data-k="bal_note">A positive balance means they should receive money. A negative balance means they owe money.</p>
+</div>
+
+<div class="card">
+<h2 data-k="settle_head">Who owes whom</h2>
+<div id="settlements"></div>
+<div class="footer"><button class="reset" id="resetAll" data-k="reset">Reset everything</button></div>
+</div>
+<p class="muted" style="text-align:center;margin-top:16px" data-k="credit">Developed by Ezaan Murtaza</p>
+</div>
+
+<script>
+const LANGS = {
+en: {
+  title: "💸 Expense Splitter", lang_label: "Language", l_date: "Date", l_payer: "Paid by",
+  m_head: "1. Friends Name (Members)", m_ph: "Friends Name", add: "Add",
+  e_head: "2. Expenses", e_desc_ph: "What was it for? (Hotel, Petrol...)", e_amt_ph: "Amount", e_date_title: "Expense date",
+  e_split: "This expense will be split equally among all friends.", payer_none: "Add friends first", add_exp: "Add Expense",
+  list_head: "Expense list", c_exp: "Expense", c_date: "Date", c_payer: "Paid by", c_amt: "Amount", delete: "Delete",
+  empty_exp: "No expenses recorded yet.", sum_head: "Summary", c_friend: "Friend", c_paid: "Paid", c_share: "Share", c_bal: "Balance",
+  bal_note: "A positive balance means they should receive money. A negative balance means they owe money.",
+  settle_head: "Who owes whom", reset: "Reset everything", reset_confirm: "Confirm reset?", remove: "Remove",
+  msg_name_req: "Please enter a friend name first.", msg_dup: "This name is already in the list.",
+  msg_added: n => `${n} has been added to the list.`,
+  msg_has_exp: n => `${n} has an expense recorded. Please remove that expense first.`,
+  msg_min2: "Please add at least 2 friends first.", msg_desc: "Please enter the expense details.",
+  msg_amt: "Please enter a valid amount.", msg_payer: "Please select who paid.",
+  no_members: "No friends added yet.", settle_none: "Add expenses to see the summary here.", settle_done: "Everyone is settled up. No payments needed.",
+  sum_info: (t, s, n) => `Total expense: ${t} | Each friend’s share: ${s} | Friends: ${n}`,
+  settle_row: (f, t, a) => `${f} pays ${t} ${a}`,
+  credit: "Developed by Ezaan Murtaza"
+},
+ur: {
+  title: "💸 خرچہ تقسیم کنندہ", lang_label: "زبان", l_date: "تاریخ", l_payer: "کس نے دیا",
+  m_head: "1. دوستوں کے نام (ممبرز)", m_ph: "دوست کا نام", add: "شامل کریں",
+  e_head: "2. خرچہ", e_desc_ph: "خرچہ کس چیز کا؟ (ہوٹل، پیٹرول...)", e_amt_ph: "رقم", e_date_title: "خرچے کی تاریخ",
+  e_split: "یہ خرچہ تمام دوستوں میں برابر تقسیم ہوگا۔", payer_none: "پہلے دوست شامل کریں", add_exp: "خرچہ شامل کریں",
+  list_head: "خرچوں کی فہرست", c_exp: "خرچہ", c_date: "تاریخ", c_payer: "کس نے دیا", c_amt: "رقم", delete: "حذف کریں",
+  empty_exp: "ابھی کوئی خرچہ درج نہیں ہوا۔", sum_head: "خلاصہ", c_friend: "دوست", c_paid: "دیا", c_share: "حصہ", c_bal: "بیلنس",
+  bal_note: "مثبت بیلنس کا مطلب ہے کہ انہیں رقم ملنی ہے۔ منفی بیلنس کا مطلب ہے کہ انہیں رقم دینی ہے۔",
+  settle_head: "کون کس کو کتنا دے گا", reset: "سب کچھ ری سیٹ کریں", reset_confirm: "کیا واقعی ری سیٹ کریں؟", remove: "ہٹائیں",
+  msg_name_req: "پہلے دوست کا نام لکھیں۔", msg_dup: "یہ نام پہلے سے فہرست میں ہے۔",
+  msg_added: n => `${n} کو فہرست میں شامل کر دیا گیا۔`,
+  msg_has_exp: n => `${n} کا خرچہ درج ہے۔ پہلے وہ خرچہ حذف کریں۔`,
+  msg_min2: "پہلے کم از کم 2 دوست شامل کریں۔", msg_desc: "خرچے کی تفصیل لکھیں۔",
+  msg_amt: "درست رقم لکھیں۔", msg_payer: "بتائیں کس نے رقم دی۔",
+  no_members: "ابھی کوئی دوست شامل نہیں ہوا۔", settle_none: "خرچے شامل کریں تو حساب یہاں نظر آئے گا۔", settle_done: "سب کا حساب برابر ہے، کسی کو کچھ نہیں دینا۔",
+  sum_info: (t, s, n) => `کل خرچہ: ${t} | ہر دوست کا حصہ: ${s} | دوست: ${n}`,
+  settle_row: (f, t, a) => `${f} نے ${t} کو ${a} دینے ہیں`,
+  credit: "ڈیویلپر: Ezaan Murtaza"
+},
+hi: {
+  title: "💸 खर्च बँटवारा", lang_label: "भाषा", l_date: "तारीख", l_payer: "किसने दिया",
+  m_head: "1. मित्रों के नाम (सदस्य)", m_ph: "मित्र का नाम", add: "जोड़ें",
+  e_head: "2. खर्च", e_desc_ph: "किस चीज़ का खर्च? (होटल, पेट्रोल...)", e_amt_ph: "राशि", e_date_title: "खर्च की तारीख",
+  e_split: "यह खर्च सभी मित्रों में बराबर बाँटा जाएगा।", payer_none: "पहले मित्र जोड़ें", add_exp: "खर्च जोड़ें",
+  list_head: "खर्च की सूची", c_exp: "खर्च", c_date: "तारीख", c_payer: "किसने दिया", c_amt: "राशि", delete: "हटाएं",
+  empty_exp: "अभी तक कोई खर्च दर्ज नहीं हुआ।", sum_head: "सारांश", c_friend: "मित्र", c_paid: "दिया", c_share: "हिस्सा", c_bal: "शेष",
+  bal_note: "सकारात्मक शेष का मतलब है कि उन्हें पैसे मिलने हैं। ऋणात्मक शेष का मतलब है कि उन्हें पैसे देने हैं।",
+  settle_head: "कौन किसे कितना देगा", reset: "सब कुछ रीसेट करें", reset_confirm: "क्या सच में रीसेट करें?", remove: "हटाएं",
+  msg_name_req: "पहले मित्र का नाम लिखें।", msg_dup: "यह नाम पहले से सूची में है।",
+  msg_added: n => `${n} को सूची में जोड़ दिया गया।`,
+  msg_has_exp: n => `${n} का खर्च दर्ज है। पहले वह खर्च हटाएं।`,
+  msg_min2: "पहले कम से कम 2 मित्र जोड़ें।", msg_desc: "खर्च का विवरण लिखें।",
+  msg_amt: "सही राशि लिखें।", msg_payer: "बताएं किसने पैसे दिए।",
+  no_members: "अभी तक कोई मित्र नहीं जुड़ा।", settle_none: "खर्च जोड़ें, तो हिसाब यहाँ दिखेगा।", settle_done: "सबका हिसाब बराबर है, किसी को कुछ नहीं देना।",
+  sum_info: (t, s, n) => `कुल खर्च: ${t} | हर मित्र का हिस्सा: ${s} | मित्र: ${n}`,
+  settle_row: (f, t, a) => `${f} को ${t} को ${a} देने हैं`,
+  credit: "विकासक: Ezaan Murtaza"
+},
+bn: {
+  title: "💸 খরচ ভাগাভাগি", lang_label: "ভাষা", l_date: "তারিখ", l_payer: "কে দিয়েছে",
+  m_head: "১. বন্ধুদের নাম (সদস্য)", m_ph: "বন্ধুর নাম", add: "যোগ করুন",
+  e_head: "২. খরচ", e_desc_ph: "কিসের খরচ? (হোটেল, পেট্রোল...)", e_amt_ph: "পরিমাণ", e_date_title: "খরচের তারিখ",
+  e_split: "এই খরচ সব বন্ধুদের মধ্যে সমানভাবে ভাগ হবে।", payer_none: "আগে বন্ধু যোগ করুন", add_exp: "খরচ যোগ করুন",
+  list_head: "খরচের তালিকা", c_exp: "খরচ", c_date: "তারিখ", c_payer: "কে দিয়েছে", c_amt: "পরিমাণ", delete: "মুছুন",
+  empty_exp: "এখনো কোনো খরচ লেখা হয়নি।", sum_head: "সারাংশ", c_friend: "বন্ধু", c_paid: "দিয়েছে", c_share: "ভাগ", c_bal: "ব্যালেন্স",
+  bal_note: "ধনাত্মক ব্যালেন্স মানে তারা টাকা পাবে। ঋণাত্মক ব্যালেন্স মানে তাদের টাকা দিতে হবে।",
+  settle_head: "কে কাকে কত দেবে", reset: "সব কিছু রিসেট করুন", reset_confirm: "রিসেট নিশ্চিত করবেন?", remove: "সরান",
+  msg_name_req: "প্রথমে বন্ধুর নাম লিখুন।", msg_dup: "এই নাম আগে থেকেই তালিকায় আছে।",
+  msg_added: n => `${n} তালিকায় যোগ করা হয়েছে।`,
+  msg_has_exp: n => `${n}-এর একটি খরচ লেখা আছে। আগে সেই খরচ মুছুন।`,
+  msg_min2: "প্রথমে অন্তত ২ জন বন্ধু যোগ করুন।", msg_desc: "খরচের বিবরণ লিখুন।",
+  msg_amt: "সঠিক পরিমাণ লিখুন।", msg_payer: "কে টাকা দিয়েছে তা নির্বাচন করুন।",
+  no_members: "এখনো কোনো বন্ধু যোগ হয়নি।", settle_none: "খরচ যোগ করলে হিসাব এখানে দেখা যাবে।", settle_done: "সবার হিসাব মিটে গেছে, কাউকে কিছু দিতে হবে না।",
+  sum_info: (t, s, n) => `মোট খরচ: ${t} | প্রতি বন্ধুর ভাগ: ${s} | বন্ধু: ${n}`,
+  settle_row: (f, t, a) => `${f} দেবে ${t}-কে ${a}`,
+  credit: "ডেভেলপার: Ezaan Murtaza"
+},
+ar: {
+  title: "💸 مقسّم المصاريف", lang_label: "اللغة", l_date: "التاريخ", l_payer: "دفعه",
+  m_head: "١. أسماء الأصدقاء (الأعضاء)", m_ph: "اسم الصديق", add: "إضافة",
+  e_head: "٢. المصروف", e_desc_ph: "ما هو المصروف؟ (فندق، وقود...)", e_amt_ph: "المبلغ", e_date_title: "تاريخ المصروف",
+  e_split: "سيتم تقسيم هذا المصروف بالتساوي بين جميع الأصدقاء.", payer_none: "أضف الأصدقاء أولاً", add_exp: "إضافة مصروف",
+  list_head: "قائمة المصاريف", c_exp: "المصروف", c_date: "التاريخ", c_payer: "دفعه", c_amt: "المبلغ", delete: "حذف",
+  empty_exp: "لم يتم تسجيل أي مصروف بعد.", sum_head: "الملخص", c_friend: "الصديق", c_paid: "دفع", c_share: "الحصة", c_bal: "الرصيد",
+  bal_note: "الرصيد الموجب يعني أنهم سيستلمون مالاً، والرصيد السالب يعني أنهم مدينون بمال.",
+  settle_head: "من يدين لمن", reset: "إعادة ضبط الكل", reset_confirm: "تأكيد إعادة الضبط؟", remove: "إزالة",
+  msg_name_req: "يرجى إدخال اسم الصديق أولاً.", msg_dup: "هذا الاسم موجود في القائمة بالفعل.",
+  msg_added: n => `تمت إضافة ${n} إلى القائمة.`,
+  msg_has_exp: n => `${n} لديه مصروف مسجل. يرجى حذف ذلك المصروف أولاً.`,
+  msg_min2: "يرجى إضافة صديقين على الأقل أولاً.", msg_desc: "يرجى إدخال تفاصيل المصروف.",
+  msg_amt: "يرجى إدخال مبلغ صحيح.", msg_payer: "يرجى اختيار من دفع.",
+  no_members: "لم تتم إضافة أي صديق بعد.", settle_none: "أضف المصاريف لرؤية الحساب هنا.", settle_done: "الجميع متساوون في الحساب، لا توجد مدفوعات مطلوبة.",
+  sum_info: (t, s, n) => `إجمالي المصروف: ${t} | حصة كل صديق: ${s} | الأصدقاء: ${n}`,
+  settle_row: (f, t, a) => `${f} يدفع لـ ${t} ${a}`,
+  credit: "تطوير: Ezaan Murtaza"
+},
+es: {
+  title: "💸 Divisor de gastos", lang_label: "Idioma", l_date: "Fecha", l_payer: "Pagado por",
+  m_head: "1. Nombres de amigos (Miembros)", m_ph: "Nombre del amigo", add: "Agregar",
+  e_head: "2. Gasto", e_desc_ph: "¿De qué fue? (Hotel, gasolina...)", e_amt_ph: "Monto", e_date_title: "Fecha del gasto",
+  e_split: "Este gasto se dividirá por igual entre todos los amigos.", payer_none: "Primero agrega amigos", add_exp: "Agregar gasto",
+  list_head: "Lista de gastos", c_exp: "Gasto", c_date: "Fecha", c_payer: "Pagado por", c_amt: "Monto", delete: "Eliminar",
+  empty_exp: "Aún no hay gastos registrados.", sum_head: "Resumen", c_friend: "Amigo", c_paid: "Pagó", c_share: "Parte", c_bal: "Saldo",
+  bal_note: "Un saldo positivo significa que deben recibir dinero; uno negativo, que deben dinero.",
+  settle_head: "Quién le debe a quién", reset: "Reiniciar todo", reset_confirm: "¿Confirmar reinicio?", remove: "Quitar",
+  msg_name_req: "Primero escribe el nombre del amigo.", msg_dup: "Este nombre ya está en la lista.",
+  msg_added: n => `${n} se agregó a la lista.`,
+  msg_has_exp: n => `${n} tiene un gasto registrado. Primero elimina ese gasto.`,
+  msg_min2: "Primero agrega al menos 2 amigos.", msg_desc: "Escribe los detalles del gasto.",
+  msg_amt: "Escribe un monto válido.", msg_payer: "Selecciona quién pagó.",
+  no_members: "Aún no hay amigos agregados.", settle_none: "Agrega gastos para ver el resumen aquí.", settle_done: "Todos están al día. No hay pagos pendientes.",
+  sum_info: (t, s, n) => `Gasto total: ${t} | Parte de cada amigo: ${s} | Amigos: ${n}`,
+  settle_row: (f, t, a) => `${f} paga a ${t} ${a}`,
+  credit: "Desarrollado por Ezaan Murtaza"
+},
+fr: {
+  title: "💸 Partage des dépenses", lang_label: "Langue", l_date: "Date", l_payer: "Payé par",
+  m_head: "1. Noms des amis (Membres)", m_ph: "Nom de l’ami", add: "Ajouter",
+  e_head: "2. Dépense", e_desc_ph: "Pour quoi ? (Hôtel, essence...)", e_amt_ph: "Montant", e_date_title: "Date de la dépense",
+  e_split: "Cette dépense sera partagée également entre tous les amis.", payer_none: "Ajoutez d’abord des amis", add_exp: "Ajouter une dépense",
+  list_head: "Liste des dépenses", c_exp: "Dépense", c_date: "Date", c_payer: "Payé par", c_amt: "Montant", delete: "Supprimer",
+  empty_exp: "Aucune dépense enregistrée pour le moment.", sum_head: "Résumé", c_friend: "Ami", c_paid: "Payé", c_share: "Part", c_bal: "Solde",
+  bal_note: "Un solde positif signifie qu’ils doivent recevoir de l’argent ; un solde négatif, qu’ils doivent en donner.",
+  settle_head: "Qui doit à qui", reset: "Tout réinitialiser", reset_confirm: "Confirmer la réinitialisation ?", remove: "Retirer",
+  msg_name_req: "Veuillez d’abord saisir le nom de l’ami.", msg_dup: "Ce nom est déjà dans la liste.",
+  msg_added: n => `${n} a été ajouté à la liste.`,
+  msg_has_exp: n => `${n} a une dépense enregistrée. Supprimez d’abord cette dépense.`,
+  msg_min2: "Ajoutez d’abord au moins 2 amis.", msg_desc: "Veuillez saisir les détails de la dépense.",
+  msg_amt: "Veuillez saisir un montant valide.", msg_payer: "Veuillez indiquer qui a payé.",
+  no_members: "Aucun ami ajouté pour le moment.", settle_none: "Ajoutez des dépenses pour voir le résumé ici.", settle_done: "Tout le monde est à jour. Aucun paiement nécessaire.",
+  sum_info: (t, s, n) => `Dépense totale : ${t} | Part de chaque ami : ${s} | Amis : ${n}`,
+  settle_row: (f, t, a) => `${f} paie ${t} ${a}`,
+  credit: "Développé par Ezaan Murtaza"
+},
+zh: {
+  title: "💸 费用分摊器", lang_label: "语言", l_date: "日期", l_payer: "付款人",
+  m_head: "1. 朋友姓名（成员）", m_ph: "朋友姓名", add: "添加",
+  e_head: "2. 费用", e_desc_ph: "什么费用？（酒店、汽油…）", e_amt_ph: "金额", e_date_title: "费用日期",
+  e_split: "此费用将在所有朋友之间平均分摊。", payer_none: "请先添加朋友", add_exp: "添加费用",
+  list_head: "费用列表", c_exp: "费用", c_date: "日期", c_payer: "付款人", c_amt: "金额", delete: "删除",
+  empty_exp: "尚未记录任何费用。", sum_head: "汇总", c_friend: "朋友", c_paid: "已付", c_share: "应付", c_bal: "余额",
+  bal_note: "正数余额表示应收款，负数余额表示应付款。",
+  settle_head: "谁该付给谁", reset: "全部重置", reset_confirm: "确认重置？", remove: "移除",
+  msg_name_req: "请先输入朋友姓名。", msg_dup: "该名字已在列表中。",
+  msg_added: n => `${n} 已添加到列表。`,
+  msg_has_exp: n => `${n} 有已记录的费用，请先删除该费用。`,
+  msg_min2: "请先至少添加2位朋友。", msg_desc: "请输入费用详情。",
+  msg_amt: "请输入有效金额。", msg_payer: "请选择付款人。",
+  no_members: "尚未添加朋友。", settle_none: "添加费用后将在此显示结算。", settle_done: "大家已结清，无需付款。",
+  sum_info: (t, s, n) => `总费用：${t} | 每人应付：${s} | 朋友：${n}`,
+  settle_row: (f, t, a) => `${f} 向 ${t} 支付 ${a}`,
+  credit: "开发者：Ezaan Murtaza"
+}
+};
+
+let lang = 'en';
+try { const v = localStorage.getItem('tripLang'); if (LANGS[v]) lang = v; } catch (e) {}
+
+const t = k => LANGS[lang][k] ?? LANGS.en[k];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const B = s => `<b>${s}</b>`;
+const fmt = n => Number(n).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+let data = { members: [], expenses: [] };
+try {
+  const saved = localStorage.getItem('tripSplitter');
+  if (saved) data = JSON.parse(saved);
+} catch (e) {}
+
+function save() {
+  try { localStorage.setItem('tripSplitter', JSON.stringify(data)); } catch (e) {}
+}
+
+function applyStatic() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = (lang === 'ar' || lang === 'ur') ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-k]').forEach(el => { el.textContent = t(el.dataset.k); });
+  document.querySelectorAll('[data-kph]').forEach(el => { el.placeholder = t(el.dataset.kph); });
+  document.querySelectorAll('[data-kti]').forEach(el => { el.title = t(el.dataset.kti); });
+  $('lang').value = lang;
+}
+
+function setLang(code) {
+  if (!LANGS[code]) return;
+  lang = code;
+  try { localStorage.setItem('tripLang', code); } catch (e) {}
+  $('memberMsg').textContent = '';
+  $('expMsg').textContent = '';
+  applyStatic();
+  render();
+}
+
+function addMember() {
+  try {
+    const name = $('mName').value.trim();
+    $('memberMsg').textContent = '';
+    if (!name) { $('memberMsg').textContent = t('msg_name_req'); return; }
+    if (data.members.some(m => m.toLowerCase() === name.toLowerCase())) {
+      $('memberMsg').textContent = t('msg_dup');
+      return;
+    }
+    data.members.push(name);
+    $('mName').value = '';
+    save();
+    render();
+    $('memberMsg').textContent = t('msg_added')(name);
+  } catch (err) {
+    $('memberMsg').textContent = 'Error: ' + err.message;
+  }
+}
+
+function removeMember(i) {
+  const name = data.members[i];
+  if (data.expenses.some(e => e.payer === name)) {
+    $('memberMsg').textContent = t('msg_has_exp')(name);
+    return;
+  }
+  data.members.splice(i, 1);
+  save(); render();
+}
+
+function addExpense() {
+  const desc = $('desc').value.trim();
+  const amount = parseFloat($('amount').value);
+  const payer = $('payer').value;
+  $('expMsg').textContent = '';
+  if (data.members.length < 2) { $('expMsg').textContent = t('msg_min2'); return; }
+  if (!desc) { $('expMsg').textContent = t('msg_desc'); return; }
+  if (!(amount > 0)) { $('expMsg').textContent = t('msg_amt'); return; }
+  if (!payer) { $('expMsg').textContent = t('msg_payer'); return; }
+  const date = $('edate').value || new Date().toISOString().slice(0, 10);
+  data.expenses.push({ id: Date.now() + Math.random(), desc, amount: Math.round(amount * 100) / 100, payer, date });
+  $('desc').value = '';
+  $('amount').value = '';
+  save(); render();
+}
+
+function deleteExpense(id) {
+  data.expenses = data.expenses.filter(e => e.id !== id);
+  save(); render();
+}
+
+let resetArmed = false;
+function resetAll() {
+  if (!resetArmed) {
+    resetArmed = true;
+    $('resetAll').textContent = t('reset_confirm');
+    setTimeout(() => { resetArmed = false; $('resetAll').textContent = t('reset'); }, 4000);
+    return;
+  }
+  resetArmed = false;
+  data = { members: [], expenses: [] };
+  save();
+  render();
+  $('resetAll').textContent = t('reset');
+}
+
+function compute() {
+  const n = data.members.length;
+  const total = data.expenses.reduce((s, e) => s + e.amount, 0);
+  const share = n ? total / n : 0;
+  const rows = data.members.map(name => {
+    const paid = data.expenses.filter(e => e.payer === name).reduce((s, e) => s + e.amount, 0);
+    return { name, paid, share, balance: paid - share };
+  });
+  return { total, share, rows };
+}
+
+function settlements(rows) {
+  const debtors = rows.filter(r => r.balance < -0.005).map(r => ({ name: r.name, amt: -r.balance })).sort((a, b) => b.amt - a.amt);
+  const creditors = rows.filter(r => r.balance > 0.005).map(r => ({ name: r.name, amt: r.balance })).sort((a, b) => b.amt - a.amt);
+  const out = [];
+  let i = 0, j = 0;
+  while (i < debtors.length && j < creditors.length) {
+    const pay = Math.min(debtors[i].amt, creditors[j].amt);
+    out.push({ from: debtors[i].name, to: creditors[j].name, amt: Math.round(pay * 100) / 100 });
+    debtors[i].amt -= pay;
+    creditors[j].amt -= pay;
+    if (debtors[i].amt < 0.005) i++;
+    if (creditors[j].amt < 0.005) j++;
+  }
+  return out;
+}
+
+function render() {
+  // Members
+  $('members').innerHTML = data.members.length
+    ? data.members.map((m, i) => `<span class="chip">${esc(m)}<button data-rm="${i}" title="${esc(t('remove'))}">×</button></span>`).join('')
+    : `<span class="muted">${t('no_members')}</span>`;
+
+  // Payer dropdown
+  const prev = $('payer').value;
+  $('payer').innerHTML = data.members.length
+    ? data.members.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('')
+    : `<option value="">${t('payer_none')}</option>`;
+  if (data.members.includes(prev)) $('payer').value = prev;
+
+  // Expenses list
+  $('expenses').innerHTML = data.expenses.map(e => `
+    <tr>
+      <td>${esc(e.desc)}</td>
+      <td>${e.date ? esc(e.date) : '-'}</td>
+      <td>${esc(e.payer)}</td>
+      <td class="num">${fmt(e.amount)}</td>
+      <td class="num"><button class="ghost" data-del="${e.id}">${t('delete')}</button></td>
+    </tr>`).join('');
+  $('emptyExp').textContent = data.expenses.length ? '' : t('empty_exp');
+
+  // Summary
+  const { total, share, rows } = compute();
+  $('summaryInfo').textContent = data.members.length
+    ? t('sum_info')(fmt(total), fmt(share), data.members.length)
+    : '';
+  $('balances').innerHTML = rows.map(r => `
+    <tr>
+      <td>${esc(r.name)}</td>
+      <td class="num">${fmt(r.paid)}</td>
+      <td class="num">${fmt(r.share)}</td>
+      <td class="num ${r.balance >= 0 ? 'pos' : 'neg'}">${r.balance >= 0 ? '+' : ''}${fmt(r.balance)}</td>
+    </tr>`).join('');
+
+  // Settlements
+  const s = settlements(rows);
+  $('settlements').innerHTML = !data.expenses.length
+    ? `<p class="muted">${t('settle_none')}</p>`
+    : s.length
+      ? s.map(x => `<div class="settle">${t('settle_row')(B(esc(x.from)), B(esc(x.to)), B(fmt(x.amt)))}</div>`).join('')
+      : `<p class="muted">${t('settle_done')}</p>`;
+}
+
+// Events
+$('lang').addEventListener('change', e => setLang(e.target.value));
+$('addMember').onclick = addMember;
+$('mName').addEventListener('keydown', e => { if (e.key === 'Enter') addMember(); });
+$('addExpense').onclick = addExpense;
+$('amount').addEventListener('keydown', e => { if (e.key === 'Enter') addExpense(); });
+$('members').addEventListener('click', e => {
+  const b = e.target.closest('button[data-rm]');
+  if (b) removeMember(Number(b.dataset.rm));
+});
+$('expenses').addEventListener('click', e => {
+  const b = e.target.closest('button[data-del]');
+  if (b) deleteExpense(Number(b.dataset.del));
+});
+$('resetAll').onclick = resetAll;
+
+applyStatic();
+render();
+</script>
+</body>
+</html>
